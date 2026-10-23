@@ -44,6 +44,31 @@ top choice only.
 
 The runtime exposes both. Do not copy a threshold across the two.
 
+### The distribution and the label are two different claims
+
+The temperatures are fitted so the whole distribution matches the targets: the
+NLL against a soft target. `confidence` then reads one number off it, the top
+probability. Calibrating the distribution does not by itself make that number the
+probability that the top label equals the gold label, the event a business
+threshold usually stands for. With soft targets the two differ by construction:
+a question whose annotators split 60/40 has an honest top probability of 0.6 and
+a hard label that is right 60% of the time only if the split is exact.
+
+`scripts/compare_label_confidence.py` measures the gap on exported logits
+(`scripts/export_decision_logits.py`). It keeps the served distribution fixed
+and compares four estimates of that event: the current `confidence`; the top of
+`softmax(z / T_hard)` on the raw logits, with one temperature fitted to the hard
+labels; a monotonic `sigmoid(a * m + b)` on the log-odds of the top probability,
+pulled weakly toward the identity; and the calibration split's hit rate. All of
+them are fitted on calibration rows and scored on test rows with binary
+cross-entropy, binary Brier, ECE, coverage and accuracy at fixed thresholds, and a
+case-paired bootstrap interval. The hard label is the option with the largest
+target, ties broken by option name, so a permutation cannot move it.
+
+None of this is in the runtime. The script is an experiment, and it needs 64
+distinct cases in calibration before it fits anything: a calibrator fitted on a
+few cases, however many questions each holds, is fitted on a few observations.
+
 ## Baselines
 
 Every report includes uniform guessing (flat `1/K` over the valid options), the

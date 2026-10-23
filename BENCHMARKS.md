@@ -1618,6 +1618,60 @@ share wording with the held-out ones while reading other fields.
 # dataset, then exu-decide on each test file.
 ```
 
+### The top label's confidence, and the temperature fix, 2026-10-23
+
+Exploratory, on test splits that had already been read. The three `rule` 2B
+checkpoints above (seeds 17, 23, 42) and the one section 14 checkpoint whose
+weights survive, the Exu decoder on Qwen3.5-2B with LoRA r16, seed 42. The other
+section 14 weights were deleted to free disk before this was planned, so section
+14 is one seed here. Raw logits were exported on calibration (710 questions, 142
+cases) and test (2,000 questions, 400 cases) with
+`scripts/export_decision_logits.py`; the served probabilities match the earlier
+predictions to 0.0006 and no answer changed.
+
+**The temperature fix changes nothing measurable here.** Refitting every cell on the
+same calibration logits with the pre-fix NLL reproduces the served temperatures to
+0.001; with the fixed one the temperatures move by at most 0.0006, no component sat
+on the old floor, and test NLL, Brier and ECE agree to the fifth decimal on all four
+checkpoints. That is these artifacts, not a general statement: the old bug needed a
+confident miss far larger than anything these models produce.
+
+**The distribution's top probability is not the probability that the top label is
+right.** The event is "the served top option is the hard gold label", the option
+with the largest target, ties broken by option name. Four estimates of it, all
+fitted on calibration and scored on test, the served distribution unchanged
+(`scripts/compare_label_confidence.py`):
+
+| Arm | Fitted | BCE, `rule` 2B, 17 / 23 / 42 | Binary Brier | 10-bin ECE | BCE, section 14 2B, s42 |
+| --- | --- | --- | --- | --- | --- |
+| `current`, max of the served distribution | nothing | 0.454 / 0.460 / 0.455 | 0.151 / 0.152 / 0.152 | 0.123 / 0.134 / 0.113 | 0.491 |
+| `constant`, calibration hit rate | 0.81 / 0.81 / 0.82 | 0.500 / 0.487 / 0.519 | 0.160 / 0.154 / 0.168 | 0.010 / 0.003 / 0.029 | 0.489 |
+| `hard_temperature`, max of `softmax(z / T_hard)` | `T_hard` 0.46 / 0.46 / 0.44 | **0.406 / 0.412 / 0.408** | **0.129 / 0.127 / 0.132** | 0.029 / 0.018 / 0.038 | **0.395** |
+| `binary`, `sigmoid(a m + b)`, `a >= 0` | `a` 2.1 to 2.2, `b` 0.61 to 0.69 | 0.412 / 0.422 / 0.419 | 0.131 / 0.130 / 0.137 | 0.022 / 0.022 / 0.035 | 0.400 |
+
+- About 81% of top answers are right on calibration, and the served top probability
+  says much less: the soft targets spread mass the hard event does not have. A temperature of
+  about 0.45 on the raw logits, or a slope of about 2 on the top option's log-odds,
+  closes most of that gap.
+- Against `current`, the case-paired 95% interval of the BCE difference is below zero
+  on every seed for both arms: `hard_temperature` -0.047 [-0.068, -0.026], -0.049
+  [-0.072, -0.024], -0.047 [-0.067, -0.027]; `binary` -0.042 [-0.061, -0.023], -0.038
+  [-0.063, -0.006], -0.036 [-0.055, -0.018]. Both beat `constant` too, and Brier
+  improves with BCE. By the plan's rule, set before the runs, both advance to an API
+  proposal on these three seeds. The section 14 checkpoint points the same way
+  (interval -0.096 [-0.115, -0.075] for `hard_temperature`), but one seed does not
+  satisfy the rule.
+- The ranking does not improve: `binary` is a monotonic map of the current
+  confidence, so its risk-coverage area is the same (0.069, 0.068, 0.073), and
+  `hard_temperature` gains only 0.002 to 0.004. Thresholds move, the order of
+  questions barely does.
+- Without the test questions whose gold is tied (29 in `rule`, 35 in section 14),
+  every BCE falls by 0.004 to 0.014 and the order of the arms stays the same.
+
+What this does not show. One synthetic dataset, test splits already consulted,
+`T_hard` and `binary` as single global maps over three question kinds, and no
+change to the runtime: `confidence` is still the top of the served distribution.
+
 ## What has not been measured
 
 - Feedback on a sampled answer from a real judge. Section 13 simulates the judge
@@ -1643,8 +1697,9 @@ share wording with the held-out ones while reading other fields.
 - Section 15 beyond synthetic policies: policies written by operators, a rule
   condition the model has never seen read reliably, and the teacher specialist at
   2B.
-- A hard-label temperature in Exu, for callers who threshold on the top answer's
-  confidence; section 14 shows what it costs on soft targets in Unsloth.
+- A label confidence in the runtime. The end of section 15 compares four on
+  exported logits; none is in `DecisionRuntime`, and none was tried beyond one
+  synthetic dataset.
 
 ## Reproducing
 

@@ -39,6 +39,11 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   rule stay in one case and one split. See `docs/policy-diagnostic.md`.
 - Both write `records.jsonl` and a `manifest.json` with version, seed, counts,
   split rule and SHA-256 hashes, under `artifacts/` by default.
+- `scripts/export_decision_logits.py` writes a checkpoint's raw logits, served
+  temperature and probabilities on one split, with a manifest, and
+  `scripts/compare_label_confidence.py` uses them to audit the temperature fix and
+  to compare four estimates of the probability that the top label is right. Both
+  are experiments: nothing new reaches the runtime.
 
 ### Changed
 
