@@ -833,6 +833,43 @@ Bars: `prior` NLL 0.663 on the natural split, 0.6931 on the balanced one.
   A per-option readout vector built from the candidate text, the idea behind
   `marker-cls`, is the untested remedy for this path.
 
+### The balanced plateau, probed, 2026-10-23
+
+A short probe, not a full study: `scripts/probe_boolq_plateau.py` and
+`docs/decoder-diagnostics.md`. The balanced split, the recipe above with the
+schedule written out (constant, no warm-up), now through the package's model and
+loss, seeds 17, 23 and 42 on the same rows for 402 updates (one epoch), a 50-minute
+cap per seed that no run reached. 26 to 29 minutes per seed on an RTX 3060, about
+1.4 GPU-hours with the timing run, under the 2.5 budgeted. Measured on a fixed,
+balanced probe set of 512 validation questions.
+
+| Seed | Probe-set NLL at update 402 | Accuracy | Logit spread | Yes/No EOS reads, distance at 0 / 402 | Backbone gradient norm, first 50 / last 100 updates |
+| --- | --- | --- | --- | --- | --- |
+| 17 | **0.445** | 0.797 | 1.50 | 6.4 / 15.2 | 24 / 29 |
+| 23 | 0.6931 | 0.494 | 0.004 | 6.4 / 0.45 | 1.34 / 0.053 |
+| 42 | 0.787 | 0.500 | 0.10 | 6.4 / 24.5 | 1.27 / 0.14 |
+
+- The plateau came back on two seeds in three, but not on the same seeds: seed 17,
+  stuck in the earlier run, learned from the first 50 updates (NLL 0.584 there),
+  and seed 42, the one that learned before, sat at `log 2` until update 350. The
+  code path is not the earlier probe's (the package's shared-prefix training, its
+  data loader), so which seed gets stuck is not a property of the seed.
+- On a stuck seed the model pulls the two candidates' end-of-sequence reads
+  together: their distance falls from 6.4 to under 0.5 and the cosine reaches 1.0000.
+  Equal reads give equal logits, the uniform guess, and the gradient shrinks with
+  them, 25 times on seed 23, though not under the 1% of its starting level that
+  the probe counts as a collapse.
+- Leaving is abrupt. Seed 42 jumped at update 400, the gradient norm from 0.1 to 20
+  in one update and the distance from 0.5 to 24.5, and the epoch ended in the
+  middle of it, NLL 0.787, worse than the guess. One epoch is too short to say
+  where it would land.
+- The linear probes do not separate the hypotheses. At 384 training rows against
+  1,024 dimensions they overfit: on the seed that learned, the model itself reaches
+  NLL 0.445 while the probe on the same end-of-sequence reads stays at 0.79, above
+  `log 2`. By the rule fixed before the runs the result is
+  **inconclusive**. A probe with fewer dimensions or stronger regularization, chosen
+  before the next run, is what it would take.
+
 ## 11. RLCD against a teacher model's targets, 2026-09-24
 
 The setting the method's authors report gains in: fine-tuning on soft targets

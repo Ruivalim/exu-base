@@ -39,6 +39,12 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   rule stay in one case and one split. See `docs/policy-diagnostic.md`.
 - Both write `records.jsonl` and a `manifest.json` with version, seed, counts,
   split rule and SHA-256 hashes, under `artifacts/` by default.
+- `scripts/probe_boolq_plateau.py`: a bounded probe of the balanced-BoolQ plateau
+  of the decoder backbone. It reruns the section 10 recipe with the schedule and
+  warm-up written out, the same rows and updates for every seed and a wall-clock
+  cap, and records gradient norms, the Yes minus No logit and a linear probe at
+  the end-of-sequence read and at the candidate token. See
+  `docs/decoder-diagnostics.md`.
 - `scripts/export_decision_logits.py` writes a checkpoint's raw logits, served
   temperature and probabilities on one split, with a manifest, and
   `scripts/compare_label_confidence.py` uses them to audit the temperature fix and
