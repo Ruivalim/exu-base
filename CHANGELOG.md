@@ -27,6 +27,18 @@ this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   before answering any of it. The default, `allow`, cuts as before.
 - Every `exu-evaluate` report carries `cases`: rows, rows with a `case_id`, and
   distinct cases, `null` when no row has a `case_id`.
+- `scripts/generate_relational_diagnostics.py`: a deterministic relational
+  diagnostic, 960 rows in 480 pairs over four families (median, proximity,
+  residual route, shifted ordinal scale), 60/20/40 pairs per family for
+  train/validation/test. Pairs that reverse the preference between two
+  identical shared candidates are marked as IIA counterexamples; the reindexed
+  ordinal pairs are generalization controls. See `docs/relational-benchmark.md`.
+- `scripts/generate_policy_diagnostics.py`: a 400-row executable-policy pilot,
+  calibration and test only, labelled by running the rule. Threshold equality,
+  false conditions and irrelevant rules are probed, and the four phrasings of a
+  rule stay in one case and one split. See `docs/policy-diagnostic.md`.
+- Both write `records.jsonl` and a `manifest.json` with version, seed, counts,
+  split rule and SHA-256 hashes, under `artifacts/` by default.
 
 ### Changed
 

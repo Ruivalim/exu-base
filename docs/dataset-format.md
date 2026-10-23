@@ -62,6 +62,25 @@ group key never depends on how a number was printed. `exu-evaluate --group-by
 metadata.policy_family_id` then reports per value. A record without that key is
 counted under `missing`.
 
+### Conventions in the generated diagnostics
+
+The two diagnostic generators in `scripts/` use these fields the same way, and a
+hand-made set that follows them gets the same reports:
+
+- `case_id` names the unit of independence. In the
+  [relational benchmark](relational-benchmark.md) it is the pair: two rows, one
+  state, two option sets or orders. In the
+  [policy diagnostic](policy-diagnostic.md) it is the request: four rows, one
+  state, four phrasings of one rule. Rows that share a `case_id` share a split.
+- `metadata.generator` and `metadata.generator_version` say which script made
+  the row, and the manifest next to the file holds the seed and the hashes.
+- Everything the oracle reads beyond the model's input stays out of the state:
+  the label, the pair type, the template, the rule group. Grouping keys go in
+  `metadata` (`pair_type`, `template`, `iia_counterexample`, `variant`; or
+  `rule_group`, `phrasing`, `probe`), never in the text the model reads.
+- A group that must not be split, such as every phrasing of one rule, carries one
+  key (`metadata.rule_group`) and one split.
+
 ## Context
 
 `context` is read before the state, in its own slot with its own budget

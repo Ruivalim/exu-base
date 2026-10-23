@@ -240,3 +240,32 @@ def tiny_decoder_model(tokenizer=None):
     return DecoderDecisionModel(
         tiny_decoder(len(tokenizer)), ExuConfig(encoder_name="tiny-qwen", backbone="decoder")
     )
+
+
+def truncation_problems(examples, builder) -> list[str]:
+    """Every example the builder would read only in part, or refuse.
+
+    The reference is the same builder with budgets nothing can reach: an example
+    whose encoding differs from the reference's lost tokens somewhere, the state,
+    an option or the instruction.
+    """
+    from dataclasses import replace
+
+    roomy = replace(
+        builder.config,
+        max_length=1 << 20,
+        header_budget=1 << 19,
+        max_option_tokens=1 << 16,
+        context_budget=1 << 19,
+    )
+    reference = type(builder)(builder.tokenizer, roomy)
+    problems = []
+    for example in examples:
+        try:
+            encoded = builder.build(example.state, example.question, example.context)
+        except ValueError as error:
+            problems.append(f"{example.example_id}: {error}")
+            continue
+        if encoded != reference.build(example.state, example.question, example.context):
+            problems.append(f"{example.example_id}: cut")
+    return problems

@@ -13,6 +13,8 @@ the reference that matches what you are doing.
 | [dataset-format.md](dataset-format.md) | You are writing or converting data |
 | [checkpoints.md](checkpoints.md) | You are saving, loading or shipping a model |
 | [evaluation.md](evaluation.md) | You are about to claim a number, or decide whether to ship |
+| [relational-benchmark.md](relational-benchmark.md) | You want the synthetic pairs that separate set dependence from order invariance |
+| [policy-diagnostic.md](policy-diagnostic.md) | You want the executable-policy pilot and what its oracle means |
 | [exu-guide.pt-BR.md](exu-guide.pt-BR.md) | You prefer to read the walkthrough in Portuguese |
 | [usage-guide.pt-BR.md](usage-guide.pt-BR.md) | You prefer the training walkthrough in Portuguese |
 
