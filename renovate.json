@@ -2,5 +2,12 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "packageRules": [
+    {
+      "description": "Local interpreter: torch publishes wheels for a new CPython months after its release",
+      "matchFileNames": [".python-version"],
+      "enabled": false
+    }
   ]
 }
