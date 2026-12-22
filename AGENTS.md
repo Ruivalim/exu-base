@@ -161,7 +161,7 @@ containing the literal mask token, a target that does not sum to one, malformed
 JSONL, a checkpoint missing a key.
 
 Never commit a dataset, a checkpoint or a `.safetensors` file. `artifacts/`,
-`runs/`, `_site/`, `dist/` and `graft/` are gitignored; keep it that way. The
+`runs/`, `_site/` and `dist/` are gitignored; keep it that way. The
 fixtures are synthetic and small on purpose.
 
 Do not weaken a test to make it pass. If the test itself is wrong, say why.
@@ -170,14 +170,6 @@ Do not weaken a test to make it pass. If the test itself is wrong, say why.
 
 Optional, but the repository is wired for them.
 
-- **graft** (`graft` CLI, or the MCP server declared in `.mcp.json` and
-  `opencode.json`): a repo context graph of small linked markdown nodes carrying
-  exact file:line spans. It usually answers "where is X" or "how does X work" in
-  one call, cheaper and more accurate than grepping around. The graph lives in
-  `graft/` and is **gitignored**, so a fresh clone has none: run `graft build`
-  first (deterministic, no API key, $0). Re-run it after a large change;
-  `graft check` fails when the graph is stale relative to the code. Usage
-  details are in the block at the end of this file.
 - **qlty** (config in `.qlty/qlty.toml`): linters plus duplication and complexity
   smells, if you have the CLI. `qlty check` and `qlty smells` are a useful second
   opinion next to ruff, not a replacement for `make check`.
@@ -196,45 +188,3 @@ Optional, but the repository is wired for them.
 - Docs and the README are English. The Makefile help and
   `docs/exu-guide.pt-BR.md` are Portuguese on purpose; leave them.
 - Commits: one intent per commit, Conventional Commits style.
-
-<!-- graft:start -->
-## Graft — repo context graph
-
-This repo is indexed in `graft/`: small linked markdown nodes that explain each
-system and carry exact file:line spans, kept in sync with the code through git.
-
-For ANY task here — understanding how something works, finding where code lives,
-or scoping a change — get context from the graph before grepping or opening
-source files. Re-ask freely (it's cheap) and reuse literal identifiers you
-already have (symbol, error string, file name) as the query. New to this repo?
-Run `graft map` first — a token-budgeted orientation (dir clusters, hubs,
-hotspots), no LLM, no key.
-
-- Run `graft ask "<your question>" --source` → ranked nodes with the relevant
-  code spans inlined (each hit's ≤8-line crux by default; `--full` for whole
-  definitions when the crux isn't enough). Match the tool to the task shape:
-  for understanding or editing, the top node IS the answer — cite its
-  `covers:` file:line spans and edit straight from `--source`. For
-  exhaustive tasks ("every occurrence / every caller of this pattern"), ranked
-  results are top-N, not complete — run `graft grep "<literal>"` instead
-  (exhaustive over indexed files, grouped by enclosing symbol), falling back
-  to raw `grep -rn` only for unindexed files.
-- `graft skeleton <file>` → every definition's signature + span, ~10× cheaper
-  than reading the file; use it to skim an API surface.
-- `graft callers <symbol>` gives precomputed, exact edges — who calls this.
-  Add `--direction out` for what it calls, or `--depth N` to walk
-  transitively for the full blast radius. For structural questions, skip
-  ranking and use this directly.
-- Or browse: `graft/INDEX.md` lists every node; follow the links.
-- Monorepos and folders of multiple repos rank fairly across sub-projects —
-  hits carry `[scope/]` labels naming which one they're from. Narrow with
-  `graft ask "<task>" --in <scope>/` once you know where you're working.
-
-If a returned span is truncated ("+N more lines"), open the file at that exact
-range before finalizing. Only open source files when a node genuinely lacks a
-needed detail, and then at the exact file:line the node points to — never
-re-read whole files.
-
-After big code changes, refresh the graph with `graft build` (deterministic,
-no API key, $0).
-<!-- graft:end -->

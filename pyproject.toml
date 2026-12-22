@@ -63,7 +63,6 @@ exclude = [
   "/runs",
   "/_site",
   "/dist",
-  "/graft",
   "/*.jsonl",
 ]
 
